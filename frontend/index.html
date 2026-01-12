@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XO – Torneo y Juego</title>
+
+  <style>
+    :root{
+      --ink:#e5e7eb; --muted:#9ca3af; --line:#273244;
+      --card:#0f172a; --bg:#0b1120;
+      --accent:#60a5fa; --accent-2:#3b82f6;
+      --win:#22c55e; --warn:#f87171;
+      --blue:#60a5fa; --red:#ef4444;
+      --gold:#fbbf24; --silver:#c0c7d1; --bronze:#c08457;
+      --timer-h: 128px;
+
+
+      --brand-hero-h: 344px;
+    }
+
+    html,body{ height:100%; margin:0; }
+    html,body,button,input,select,textarea{
+      background:var(--bg); color:var(--ink);
+      font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+    }
+    body.has-timer{ padding-bottom: var(--timer-h); }
+
+    html, :root, body, select { color-scheme: dark; }
+    select, option { background-color: var(--card); color: var(--ink); }
+    option:checked { background-color: #1f2937; }
+    option:hover { background-color: #111827; }
+
+
+    *::-webkit-scrollbar { width: 12px; height: 12px; }
+    *::-webkit-scrollbar-track { background: #0b1120; }
+    *::-webkit-scrollbar-thumb { background-color:#334155; border-radius:10px; border:2px solid #0b1120; }
+    *::-webkit-scrollbar-thumb:hover { background-color:#4b5563; }
+    * { scrollbar-color:#334155 #0b1120; scrollbar-width:thin; }
+
+    .container{max-width:1840px; margin:0 auto; padding:16px}
+    .grid{display:grid; gap:16px}
+    .row{display:flex; gap:16px; align-items:center}
+    .card{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    .title{font-weight:800; font-size:22px}
+    .sub{color:var(--muted); font-size:14px}
+    .badge{display:inline-block; padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px}
+    .hidden{display:none !important}
+
+    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:transparent; cursor:pointer; font-weight:700}
+    .btn:disabled{opacity:.6; cursor:not-allowed}
+    .btn-primary{background:var(--accent); color:#0b1120; border-color:transparent}
+    .btn-primary:hover{background:var(--accent-2)}
+    .btn-danger{border-color:#fecaca; color:#fecaca}
+    .btn-ghost{background:transparent; border-color:transparent}
+
+    .input,select{width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--ink)}
+    .table{width:100%; border-collapse:collapse; font-size:16px}
+    .table th,.table td{border-bottom:1px solid var(--line); padding:12px}
+    .table th{font-weight:700; text-align:left}
+
+   
+    .brand-hero{
+      display:flex; align-items:center; justify-content:center;
+      margin-top:8px; margin-bottom:12px;
+    }
+    .brand-hero img{
+      height:var(--brand-hero-h); max-width:92vw; object-fit:contain;
+      filter: drop-shadow(0 12px 28px rgba(0,0,0,.5));
+      user-select:none; pointer-events:none;
+      display:block; margin-left:auto; margin-right:auto;
+    }
+    body.has-timer .brand-hero{ display:none; }
+
+    @media (max-width:1200px){ :root{ --brand-hero-h: 282px; } }
+    @media (max-width:700px){ :root{ --brand-hero-h: 203px; } }
+
+    /* ── Barra de jugadores ───────────────────────────────────────────────── */
+    .players-bar{display:flex; justify-content:space-between; gap:16px}
+    .player-chip{
+      flex:1 1 0; padding:14px 16px; border-radius:14px; border:1px solid var(--line);
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.10)); font-weight:800;
+    }
+    .pc-avatar,.pc-initial{
+      width:28px; height:28px; border-radius:50%; object-fit:cover;
+      border:2px solid rgba(255,255,255,.25); background:#0b1220; display:inline-flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:14px;
+      box-shadow:0 4px 10px rgba(0,0,0,.25);
+    }
+    .pc-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 38ch;}
+
+    /* Logo entre competidores */
+    .brand-between{
+      width:48px; height:48px;
+      display:flex; align-items:center; justify-content:center;
+      background:transparent; overflow:visible;
+    }
+    .brand-between img{
+      width:100%; height:100%; object-fit:contain;
+      transform:none; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
+      display:block;
+    }
+    @media (max-width: 980px){
+      .brand-between{ display:none; }
+    }
+
+    /* ── Layout juego ─────────────────────────────────────────────────────── */
+    #gameSection .two-cols{display:flex; gap:16px; align-items:flex-start}
+    #leftCol,#rightCol{flex:1 1 0}
+
+    .board-wrap{padding:18px; position:relative; overflow:hidden;}
+    .board-wrap::before{
+      content:""; position:absolute; inset:18px;
+      background-image:url("./assets/logo-pyg.png");
+      background-repeat:no-repeat; background-position:center;
+      background-size:min(58%, 560px);
+      opacity:.08; filter:saturate(1.05) brightness(1.05);
+      pointer-events:none; z-index:0;
+    }
+  .board{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:min(70vh,820px); margin:0 auto; position:relative; z-index:1;}
+    .cell{
+      aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; width:100%;
+      border-radius:18px; border:2px solid var(--line);
+
+      font-size:clamp(48px,7.5vw,100px); font-weight:900; user-select:none; cursor:pointer;
+      background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.12));
+      transition:transform .12s ease, box-shadow .12s ease, border-color .2s ease, background .2s ease;
+      box-shadow:0 10px 30px rgba(0,0,0,.28);
+    }
+    .cell.disabled{opacity:.55; cursor:not-allowed}
+    .cell:not(.disabled):hover{transform:translateY(-2px) scale(1.02); box-shadow:0 18px 38px rgba(59,130,246,.35); border-color:rgba(96,165,250,.6)}
+    .cell.placed{animation:pop .2s ease-out}
+    @keyframes pop{from{transform:scale(.6); opacity:.6} to{transform:scale(1); opacity:1}}
+    .cell[data-symbol="X"]{ color:var(--blue); }
+    .cell[data-symbol="O"]{ color:var(--red); }
+    .turn-pill{padding:8px 14px; border-radius:999px; background:#1f2937; color:#93c5fd; font-weight:800; font-size:16px; border:1px solid var(--line)}
+
+  .mark-btn{display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:transparent; cursor:pointer; font-weight:800}
+  .mark-btn .mark-avatar{width:40px; height:40px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; background:#0b1220; overflow:hidden}
+  .mark-btn .mark-name{font-weight:900}
+  .mark-avatar.x{ border:3px solid var(--blue); box-shadow:0 8px 22px rgba(96,165,250,.10) }
+  .mark-avatar.o{ border:3px solid var(--red); box-shadow:0 8px 22px rgba(239,68,68,.10) }
+  .mark-btn:hover{ transform:translateY(-2px); box-shadow:0 12px 36px rgba(0,0,0,.22) }
+
+    .q-wrap{padding:18px}
+  #questionCard{ max-height: calc(100vh - (var(--timer-h) + 300px)); overflow:auto; }
+  #questionText{ font-size: clamp(22px, 3.4vh, 30px); line-height:1.35; }
+    .q-options{ display:grid; grid-template-columns:1fr; gap:12px; }
+  .q-options .item{ border:1px solid var(--line); border-radius:12px; padding:18px 20px; font-size: clamp(19px, 3vh, 24px); }
+
+    #answerBox{
+      font-size: clamp(19px, 3vh, 24px);
+      line-height: 1.35;
+      padding: 16px 18px;
+      margin-top: 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(34,197,94,.35);
+      background: linear-gradient(180deg, rgba(34,197,94,.12), rgba(34,197,94,.08));
+      box-shadow: 0 6px 18px rgba(34,197,94,.12), inset 0 0 0 1px rgba(34,197,94,.15);
+      color: var(--ink);
+    }
+
+    .question-img{
+      width:100%;
+      height: clamp(200px, 28vh, 420px);
+      object-fit: contain;
+      border-radius:12px; border:1px solid var(--line);
+      background: rgba(0,0,0,.22);
+      image-rendering:-webkit-optimize-contrast; image-rendering:crisp-edges;
+    }
+
+    .q-actions{
+      position: sticky; bottom: 0; z-index: 2;
+      background: linear-gradient(180deg, transparent, rgba(15,23,42,.96));
+      padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line);
+      display:grid; grid-template-columns:repeat(3,1fr); gap:18px;
+    }
+
+    .btn-bell{ background: linear-gradient(90deg,#facc15,#f59e0b); color:#0b1220; border-color:transparent }
+    .btn-bell:hover{ filter:brightness(1.04) }
+    .btn-show{ background: linear-gradient(90deg, rgba(34,197,94,.22), rgba(34,197,94,.14)); color:var(--ink); border-color:rgba(34,197,94,.25) }
+    .btn-show:hover{ filter:brightness(1.04) }
+
+    #timerDock{position:fixed; left:16px; right:16px; bottom:16px; z-index:1000}
+    #timerDock .dock{padding:10px 12px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:0 12px 36px rgba(0,0,0,.45)}
+    .progress-wrap{height:12px; border-radius:999px; background:rgba(0,0,0,.25); overflow:hidden}
+    .progress-bar{height:100%; width:0%; background:linear-gradient(90deg,#60a5fa,#ef4444)}
+    .pulse15{animation:pulse15 1s infinite}
+    @keyframes pulse15{0%{box-shadow:0 0 0 0 rgba(239,68,68,.35)} 70%{box-shadow:0 0 0 12px rgba(239,68,68,0)} 100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+
+    .finalize-cta{
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      padding:18px 22px; border-radius:16px; border:1px solid rgba(96,165,250,.45);
+      font-size:20px; font-weight:900; letter-spacing:.3px; cursor:pointer;
+      background: linear-gradient(90deg, rgba(59,130,246,.24), rgba(99,102,241,.24));
+      color:#eaf2ff;
+      box-shadow:0 16px 38px rgba(59,130,246,.25);
+      transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+      position:relative; overflow:hidden;
+    }
+    .finalize-cta:hover{ transform: translateY(-2px) scale(1.01); box-shadow:0 24px 52px rgba(59,130,246,.32); filter:brightness(1.08); }
+    .finalize-cta::before{
+      content:""; position:absolute; inset:0;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,.18), transparent);
+      transform: translateX(-100%); animation:shine 2.6s infinite;
+    }
+    @keyframes shine { 0%{transform:translateX(-120%)} 40%{transform:translateX(120%)} 100%{transform:translateX(120%)} }
+
+    #grandFinale{ position:fixed; inset:0; z-index:1400; display:none; }
+    #grandFinale.show{ display:flex; }
+    #gfBack{ position:absolute; inset:0; background: radial-gradient(1200px 800px at 50% 40%, rgba(2,6,23,.96), rgba(2,6,23,.82)); backdrop-filter: blur(1px);}
+    #gfBox{
+      position:relative; margin:auto; width:min(1200px, 92vw);
+      border:1px solid #243045; border-radius:20px; padding:26px 22px 20px;
+      background: linear-gradient(180deg, rgba(15,23,42,.96), rgba(15,23,42,.94));
+      box-shadow: 0 40px 120px rgba(0,0,0,.55);
+    }
+    #gfHeader{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #gfHeader h2{ margin:0; font-size:clamp(22px, 3vw, 30px); font-weight:900; letter-spacing:.3px }
+    #gfClose{ appearance:none; border:1px solid #2a3a55; background:#0b1220; color:var(--ink); border-radius:12px; padding:10px 14px; cursor:pointer; }
+    #gfClose:hover{ filter:brightness(1.1) }
+
+    #gfLogoTop{
+      display:block; height:90px; object-fit:contain;
+      margin:8px auto 0;
+      filter: drop-shadow(0 6px 16px rgba(0,0,0,.45));
+      position:relative; left:auto; right:auto;
+    }
+    @media (max-width: 620px){ #gfLogoTop{ height:72px; } }
+
+    .stage{
+      display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:16px; align-items:end;
+      margin:18px 0 10px;
+    }
+    .pillar{
+      position:relative; border:1px solid #2a3a55; border-radius:16px;
+      background: linear-gradient(180deg, rgba(39,60,98,.55), rgba(9,13,24,.55));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 22px 60px rgba(30,58,138,.25);
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+      overflow:hidden;
+    }
+    .pillar .rank{ position:absolute; top:10px; left:10px; font-weight:900; font-size:20px; opacity:.9; color:#cbd5e1; }
+    .pillar .medal{ position:absolute; top:10px; right:10px; font-size:28px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.35)); }
+
+    .avatar{ width:110px; height:110px; border-radius:50%; object-fit:cover; background:#0b1220; border:4px solid rgba(255,255,255,.25); box-shadow:0 8px 26px rgba(0,0,0,.35); margin-top:auto; margin-bottom:12px; }
+    .avatar-initial{ width:110px; height:110px; border-radius:50%; background:#0b1220; color:#e5e7eb; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:42px; border:4px solid rgba(255,255,255,.25); box-shadow:0 8px 26px rgba(0,0,0,.35); margin-top:auto; margin-bottom:12px; }
+    .pillar.gold .avatar, .pillar.gold .avatar-initial { border-color: rgba(251,191,36,.6); }
+    .pillar.silver .avatar, .pillar.silver .avatar-initial { border-color: rgba(192,199,209,.7); }
+    .pillar.bronze .avatar, .pillar.bronze .avatar-initial { border-color: rgba(192,132,87,.6); }
+
+  /* Chip avatars for the rest of the ranking (smaller, circular, with border) */
+  .chip-avatar{ width:56px; height:56px; border-radius:50%; object-fit:cover; background:#0b1220; border:3px solid rgba(255,255,255,.20); box-shadow:0 6px 18px rgba(0,0,0,.32); display:inline-block }
+  .chip-initial{ width:56px; height:56px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:#0b1220; color:#e5e7eb; font-weight:900; font-size:18px; border:3px solid rgba(255,255,255,.20); box-shadow:0 6px 18px rgba(0,0,0,.32); }
+  .chip{ display:inline-flex; align-items:center; gap:10px; background:transparent; padding:6px 8px; border-radius:10px }
+
+    .pillar .name{ font-weight:900; font-size:clamp(16px, 2vw, 20px); margin-bottom:8px; text-align:center; padding:0 8px }
+    .pillar .meta{ color:#93c5fd; font-size:13px; margin-bottom:12px }
+
+    .first{ height:340px; transform:translateY(-6px); }
+    .second{ height:280px; }
+    .third{ height:240px; }
+
+    .crown{ position:absolute; top:22px; left:50%; transform:translateX(-50%) rotate(-6deg); font-size:48px; filter: drop-shadow(0 6px 14px rgba(251,191,36,.45)); }
+
+    .pillar.gold{ border-color: rgba(251,191,36,.45); background: linear-gradient(180deg, rgba(251,191,36,.28), rgba(30,41,59,.35)); box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 30px 80px rgba(251,191,36,.22); }
+    .pillar.silver{ border-color: rgba(192,199,209,.45); background: linear-gradient(180deg, rgba(192,199,209,.25), rgba(30,41,59,.35)); box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 28px 70px rgba(192,199,209,.18); }
+    .pillar.bronze{ border-color: rgba(192,132,87,.45); background: linear-gradient(180deg, rgba(192,132,87,.26), rgba(30,41,59,.35)); box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 28px 70px rgba(192,132,87,.20); }
+
+    #bigMsg{ position:fixed; inset:0; z-index:1500; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+    #bigMsg .content{ background: radial-gradient(500px 280px at 50% 40%, rgba(15,23,42,.95), rgba(15,23,42,.70)); border:1px solid #2a3a55; border-radius:18px; padding:28px 34px; font-weight:900; font-size: clamp(28px, 4.8vw, 56px); letter-spacing:.3px; text-align:center; color:#e5edff; box-shadow:0 40px 120px rgba(0,0,0,.55); animation: popin .22s ease-out; }
+
+    .confetti{ position:absolute; top:-10vh; width:10px; height:14px; opacity:.9; transform:rotate(0deg); pointer-events:none; }
+    .confetti.fall{ animation: confFall linear forwards; }
+    @keyframes confFall{ to { transform: translateY(120vh) rotate(540deg); opacity:1; } }
+
+  body.question-mode .players-bar{ display:none; }
+  body.question-mode #leftCol{ display:none !important; }
+  body.question-mode #rightCol{ flex:1 1 100%; }
+  body.question-mode #questionCard{ max-height: calc(100vh - 220px); }
+
+  body.board-mode .players-bar{ display:none; }
+  body.board-mode #rightCol{ display:none !important; }
+  body.board-mode #leftCol{ flex:1 1 100%; }
+  </style>
+</head>
+<body>
+  <div class="brand-hero" aria-hidden="true">
+    <img src="./assets/logo-pyg.png" alt="PIENSA Y GANA">
+  </div>
+
+  <div class="container grid">
+    <header id="appHeader" class="hidden"></header>
+
+    <section id="tournamentSection" class="card" style="padding:20px">
+      <div class="grid" style="grid-template-columns:1.1fr 1fr; align-items:start">
+        <div>
+          <div class="title">Competidores</div>
+          <div class="sub" style="margin-top:4px">Añade equipos (se guardan y permanecen).</div>
+
+          <div class="grid" style="grid-template-columns:1fr auto; margin-top:12px">
+            <input id="teamNameInput" class="input" maxlength="40" placeholder="Nombre del equipo" />
+            <button id="addTeamBtn" class="btn btn-primary">Agregar</button>
+          </div>
+
+          <div style="margin-top:16px; overflow:auto">
+            <table class="table">
+              <thead>
+                <tr><th>Equipo</th><th>Puntos</th><th>W</th><th>D</th><th>L</th><th style="text-align:right">Acciones</th></tr>
+              </thead>
+              <tbody id="scoreTbody"></tbody>
+            </table>
+          </div>
+
+          <div class="grid" style="gap:12px; margin-top:16px">
+            <div style="display:flex; gap:12px; align-items:center">
+              <button id="finalizeBtn" class="finalize-cta">🏆 <span>Finalizar competición</span></button>
+              <div style="display:flex; gap:8px; align-items:center">
+                <label class="sub" style="margin:0;">Modo:</label>
+                <label style="display:flex; align-items:center; gap:6px"><input type="radio" name="podioMode" value="auto" checked> Automático</label>
+                <label style="display:flex; align-items:center; gap:6px"><input type="radio" name="podioMode" value="manual"> Manual</label>
+              </div>
+            </div>
+            <div id="manualPodio" class="card hidden" style="padding:12px; margin-top:12px">
+              <div style="margin-bottom:8px" class="sub">Asignar posición a cada participante (1º, 2º, 3º, ...). Selecciona cada equipo una sola vez.</div>
+              <div id="manualPodioList" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow:auto"></div>
+              <div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">
+                <button id="finalizeManualBtn" class="btn btn-primary">Finalizar (manual)</button>
+              </div>
+            </div>
+            <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px">
+              <button id="resetStatsBtn" class="btn">Reiniciar estadísticas</button>
+              <button id="clearAllBtn" class="btn btn-danger">Borrar todo</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="title">Armar duelo</div>
+          <div class="sub" style="margin-top:4px">Elige dos equipos distintos y comienza una partida.</div>
+
+          <div class="grid" style="grid-template-columns:1fr 1fr; margin-top:12px">
+            <div>
+              <label class="sub">Competidor A</label>
+              <select id="selectA" class="input"></select>
+            </div>
+            <div>
+              <label class="sub">Competidor B</label>
+              <select id="selectB" class="input"></select>
+            </div>
+          </div>
+
+          <div style="text-align:right; margin-top:12px">
+            <button id="startMatchBtn" class="btn btn-primary">Iniciar partida</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameSection" class="hidden" style="border:0">
+      <div class="players-bar">
+        <div class="player-chip" id="teamALabel">—</div>
+        <div class="brand-between" aria-hidden="true">
+          <img src="./assets/logo-pyg.png" alt="">
+        </div>
+        <div class="player-chip" id="teamBLabel">—</div>
+      </div>
+
+      <div class="two-cols" style="margin-top:8px">
+        <div id="leftCol" class="card board-wrap">
+
+          <div style="text-align:center; margin-bottom:8px">
+            <span id="turnPill" class="turn-pill"></span>
+          </div>
+          <div class="board" id="board"></div>
+          <div class="row" style="margin-top:16px; justify-content:space-between; flex-direction:column; gap:12px; align-items:center">
+            <div style="width:100%; display:flex; justify-content:space-between">
+              <button id="cancelMatchBtn" class="btn">Cancelar partida</button>
+              <button id="finishMatchBtn" class="btn hidden">Terminar</button>
+            </div>
+            <button id="newQuestionBtn" class="btn btn-primary" style="width:100%">Nueva pregunta</button>
+          </div>
+        </div>
+
+        <div id="rightCol" class="card q-wrap">
+          <div id="markSelector" class="row hidden" style="justify-content:center; gap:12px; margin-bottom:12px">
+            <div class="sub" style="align-self:center">Seleccionar quién marca:</div>
+            <button id="markBtnA" class="btn">—</button>
+            <button id="markBtnB" class="btn">—</button>
+          </div>
+          <div class="row" style="justify-content:space-between">
+            <div class="title">Caja de preguntas</div>
+            <div style="display:flex; gap:8px; align-items:center">
+              <button id="skipBtn" class="btn hidden" title="Saltar pregunta">Saltar</button>
+              <button id="askBtn" class="btn btn-primary" style="font-size:18px">Iniciar pregunta</button>
+            </div>
+          </div>
+
+          <div class="grid" style="grid-template-columns:1fr; gap:12px; margin-top:8px">
+            <!-- Categoria removida: preguntas siempre aleatorias -->
+            <div style="height:8px"></div>
+          </div>
+
+          <div id="questionCard" class="card hidden" style="padding:16px; margin-top:12px;">
+            <div class="row" style="justify-content:space-between">
+              <div class="title">Pregunta <span id="categoryBadge" class="badge">—</span></div>
+            </div>
+
+            <div id="questionText" style="white-space:pre-wrap; margin-top:10px"></div>
+            <div id="optionsWrap" class="q-options" style="margin-top:8px"></div>
+            <img id="questionImg" class="question-img hidden" alt="imagen de referencia" style="margin-top:10px" />
+
+            <div id="answerBox" class="hidden"></div>
+
+            <div id="qStatus" class="sub" style="margin-top:8px">&nbsp;</div>
+
+            <div class="q-actions">
+              <button id="bellBtn" class="btn btn-bell">🔔 Campana</button>
+              <button id="wrongBtn" class="btn" style="background:var(--warn); color:#0b1120; border-color:transparent">Incorrecto</button>
+              <button id="showBtn" class="btn btn-show">Mostrar</button>
+            </div>
+    
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="timerDock" class="hidden">
+    <div class="dock">
+      <div class="row" style="justify-content:space-between">
+  <div class="sub">Tiempo: <strong id="timeLabel">3:00</strong></div>
+        <button id="pauseBtn" class="btn">Pausar</button>
+      </div>
+      <div class="progress-wrap" id="progressWrap" style="margin-top:10px">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="grandFinale">
+    <div id="gfBack"></div>
+    <div id="gfBox">
+      <div id="gfHeader">
+        <h2>Podio de la competición</h2>
+        <button id="gfClose">Cerrar</button>
+      </div>
+      <img id="gfLogoTop" src="./assets/logo-pyg.png" alt="PIENSA Y GANA">
+      <div class="stage" id="gfStage"></div>
+      <div class="rest" id="gfRest"></div>
+    </div>
+  </div>
+
+  <div id="bigMsg" class="hidden"><div class="content" id="bigMsgContent"></div></div>
+
+  <div id="timeoutPrompt" class="hidden" style="position:fixed; inset:0; z-index:1600; display:flex; align-items:center; justify-content:center;">
+    <div style="background:linear-gradient(180deg, rgba(15,23,42,.98), rgba(2,6,23,.96)); border:1px solid #2a3a55; padding:28px; border-radius:14px; text-align:center; width:min(560px,90vw); box-shadow:0 40px 120px rgba(0,0,0,.6);">
+      <div style="font-weight:900; font-size:32px; margin-bottom:12px;">Tiempo agotado</div>
+      <div class="sub" style="margin-bottom:18px;">El tiempo de la ronda ha finalizado. ¿Deseas continuar con la pregunta o cerrarla?</div>
+      <div style="display:flex; gap:12px; justify-content:center">
+        <button id="timeoutContinueBtn" class="btn btn-bell">Continuar de todos modos</button>
+        <button id="timeoutCloseBtn" class="btn" style="background:var(--warn); color:#0b1220; border-color:transparent">Cerrar pregunta</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="logoPicker" accept="image/*" class="hidden"/>
+
+  <script src="./script.js"></script>
+</body>
+</html>
